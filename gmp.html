@@ -1,0 +1,1172 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>GMP — Glitchy Money Printer</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Orbitron:wght@400;700;900&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#05050a;
+  --s1:#09090f;
+  --s2:#0f0f18;
+  --s3:#161624;
+  --g:#00ff88;
+  --g2:rgba(0,255,136,0.08);
+  --g3:rgba(0,255,136,0.2);
+  --g4:rgba(0,255,136,0.35);
+  --r:#ff2d55;
+  --r2:rgba(255,45,85,0.1);
+  --r3:rgba(255,45,85,0.25);
+  --b:#00cfff;
+  --b2:rgba(0,207,255,0.08);
+  --b3:rgba(0,207,255,0.22);
+  --a:#ffc107;
+  --a2:rgba(255,193,7,0.08);
+  --a3:rgba(255,193,7,0.22);
+  --p:#a855f7;
+  --p2:rgba(168,85,247,0.08);
+  --p3:rgba(168,85,247,0.22);
+  --t:#dde8f0;
+  --m:rgba(221,232,240,0.38);
+  --mono:'Share Tech Mono',monospace;
+  --disp:'Orbitron',monospace;
+}
+
+html{scroll-behavior:smooth}
+body{
+  background:var(--bg);
+  color:var(--t);
+  font-family:var(--mono);
+  font-size:13px;
+  min-height:100vh;
+  /* Subtle scanline */
+  background-image:repeating-linear-gradient(
+    0deg,transparent,transparent 2px,
+    rgba(0,0,0,0.06) 2px,rgba(0,0,0,0.06) 4px
+  );
+}
+
+/* ── LAYOUT ── */
+.wrap{max-width:1080px;margin:0 auto;padding:28px 18px 100px}
+
+/* ── HEADER ── */
+.hdr{margin-bottom:28px;padding-bottom:20px;border-bottom:1px solid rgba(0,255,136,0.12)}
+.hdr-inner{display:flex;align-items:flex-end;gap:16px;flex-wrap:wrap}
+.logo-block{}
+.logo{
+  font-family:var(--disp);font-size:38px;font-weight:900;
+  letter-spacing:4px;line-height:1;
+  color:var(--g);
+  text-shadow:0 0 30px rgba(0,255,136,0.4),0 0 60px rgba(0,255,136,0.15);
+}
+.logo-sub{font-size:9px;color:var(--m);letter-spacing:.22em;text-transform:uppercase;margin-top:5px}
+.hdr-pills{display:flex;gap:7px;margin-left:auto;flex-wrap:wrap;align-items:center}
+.hpill{font-size:9px;padding:3px 10px;border-radius:20px;letter-spacing:.07em;white-space:nowrap}
+.hpill.hr{background:var(--r2);border:1px solid var(--r3);color:var(--r)}
+.hpill.kal{background:var(--b2);border:1px solid var(--b3);color:var(--b)}
+.hpill.bk{background:var(--g2);border:1px solid var(--g3);color:var(--g)}
+
+/* ── STEPS NAV ── */
+.steps{display:flex;margin-bottom:22px;border:1px solid rgba(255,255,255,0.05);border-radius:7px;overflow:hidden}
+.step{
+  flex:1;display:flex;align-items:center;gap:9px;
+  padding:11px 16px;background:var(--s1);
+  cursor:pointer;transition:all .15s;
+  font-size:9px;letter-spacing:.08em;text-transform:uppercase;color:var(--m);
+  border-right:1px solid rgba(255,255,255,0.05);
+}
+.step:last-child{border-right:none}
+.step:hover{background:var(--s2);color:var(--t)}
+.step.on{background:var(--s3);color:var(--g);border-color:rgba(0,255,136,0.15)}
+.step-num{
+  font-family:var(--disp);font-size:18px;font-weight:900;
+  color:rgba(255,255,255,0.07);min-width:28px;
+}
+.step.on .step-num{color:var(--g)}
+.step-label{line-height:1.3}
+
+/* ── PANELS ── */
+.panel{
+  background:var(--s1);
+  border:1px solid rgba(255,255,255,0.06);
+  border-radius:8px;padding:22px 24px;margin-bottom:14px;
+}
+.panel-title{
+  font-family:var(--disp);font-size:13px;letter-spacing:2px;
+  text-transform:uppercase;margin-bottom:5px;
+}
+.panel-sub{font-size:10px;color:var(--m);margin-bottom:20px;line-height:1.8;max-width:700px}
+
+/* ── INPUTS ── */
+.promo-paste{
+  width:100%;min-height:110px;
+  font-family:var(--mono);font-size:12px;
+  background:var(--s2);border:1px solid rgba(255,255,255,.07);
+  color:var(--t);padding:13px 15px;border-radius:6px;
+  resize:vertical;outline:none;line-height:1.7;
+  transition:border-color .15s;
+}
+.promo-paste:focus{border-color:var(--g3)}
+.promo-paste::placeholder{color:rgba(221,232,240,.18);font-size:11px;line-height:1.7}
+
+.field-group{display:flex;flex-direction:column;gap:5px}
+.field-group label{font-size:8px;color:var(--m);text-transform:uppercase;letter-spacing:.12em}
+.field-group input,.field-group select{
+  font-family:var(--mono);font-size:13px;
+  background:var(--s2);border:1px solid rgba(255,255,255,.07);
+  color:var(--t);padding:8px 11px;border-radius:5px;
+  outline:none;transition:border-color .15s;width:100%;
+}
+.field-group input:focus,.field-group select:focus{border-color:var(--b3)}
+.field-group select option{background:var(--s2)}
+
+.form-grid-2{display:grid;grid-template-columns:1fr 1fr;gap:11px;margin-bottom:11px}
+.form-grid-3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:11px;margin-bottom:11px}
+
+/* ── SPORT PILLS ── */
+.sport-row{display:flex;gap:5px;flex-wrap:wrap}
+.sp-btn{
+  font-family:var(--mono);font-size:10px;padding:5px 13px;
+  border:1px solid rgba(255,255,255,.07);background:var(--s2);
+  color:var(--m);cursor:pointer;border-radius:4px;
+  letter-spacing:.05em;transition:all .12s;
+}
+.sp-btn:hover{color:var(--t);border-color:rgba(255,255,255,.14)}
+.sp-btn.on{border-color:var(--b3);color:var(--b);background:var(--b2)}
+
+/* ── BUTTONS ── */
+.btn-g{
+  font-family:var(--disp);font-size:10px;padding:10px 22px;
+  border:1px solid var(--g3);background:var(--g2);color:var(--g);
+  cursor:pointer;border-radius:5px;letter-spacing:.1em;
+  text-transform:uppercase;transition:all .15s;
+}
+.btn-g:hover{background:var(--g);color:var(--bg);text-shadow:none}
+.btn-g:disabled{opacity:.3;cursor:not-allowed}
+.btn-b{
+  font-family:var(--disp);font-size:10px;padding:10px 22px;
+  border:1px solid var(--b3);background:var(--b2);color:var(--b);
+  cursor:pointer;border-radius:5px;letter-spacing:.1em;
+  text-transform:uppercase;transition:all .15s;
+}
+.btn-b:hover{background:var(--b);color:var(--bg)}
+.btn-b:disabled{opacity:.3;cursor:not-allowed}
+.btn-row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:14px}
+
+/* ── PROGRESS ── */
+.prog-wrap{margin:12px 0}
+.prog-label{font-size:10px;color:var(--m);margin-bottom:5px;letter-spacing:.04em}
+.prog-track{height:2px;background:var(--s3);border-radius:2px;overflow:hidden}
+.prog-fill{
+  height:100%;
+  background:linear-gradient(90deg,var(--g),var(--b));
+  border-radius:2px;transition:width .4s ease;
+}
+
+/* ── ERROR / INFO ── */
+.err-box{
+  background:var(--r2);border:1px solid var(--r3);color:var(--r);
+  padding:10px 14px;border-radius:5px;font-size:11px;
+  margin:10px 0;line-height:1.7;display:none;
+}
+.info-box{
+  background:var(--b2);border:1px solid var(--b3);color:var(--b);
+  padding:10px 14px;border-radius:5px;font-size:11px;
+  margin:10px 0;line-height:1.7;
+}
+.warn-box{
+  background:var(--a2);border:1px solid var(--a3);color:var(--a);
+  padding:10px 14px;border-radius:5px;font-size:11px;
+  margin:10px 0;line-height:1.7;
+}
+
+/* ── PARSED PROMO GRID ── */
+.parsed-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(155px,1fr));gap:8px;margin-top:14px}
+.pc{background:var(--s2);border-radius:5px;padding:10px 12px;border:1px solid rgba(255,255,255,.05)}
+.pc-label{font-size:8px;color:var(--m);text-transform:uppercase;letter-spacing:.1em;margin-bottom:4px}
+.pc-value{font-size:13px;font-weight:500}
+.pc-value.g{color:var(--g)}.pc-value.b{color:var(--b)}
+.pc-value.a{color:var(--a)}.pc-value.p{color:var(--p)}.pc-value.r{color:var(--r)}
+
+/* ── SUMMARY BAR ── */
+.sum-bar{
+  background:var(--s1);border:1px solid var(--g3);border-radius:8px;
+  padding:16px 20px;margin-bottom:14px;
+  display:flex;align-items:center;gap:20px;flex-wrap:wrap;
+}
+.sum-big-label{font-family:var(--disp);font-size:9px;letter-spacing:.1em;color:var(--m);margin-bottom:2px}
+.sum-big{font-family:var(--disp);font-size:32px;font-weight:900;color:var(--g);
+  text-shadow:0 0 20px rgba(0,255,136,0.3)}
+.sum-cells{display:flex;gap:8px;flex-wrap:wrap;flex:1}
+.sum-cell{background:var(--s2);border-radius:5px;padding:8px 12px;border:1px solid rgba(255,255,255,.05);min-width:110px}
+
+/* ── SORT ROW ── */
+.sort-row{display:flex;gap:5px;align-items:center;font-size:9px;color:var(--m);margin-bottom:10px;flex-wrap:wrap}
+.sort-btn{
+  font-size:9px;padding:3px 9px;border:1px solid rgba(255,255,255,.07);
+  background:var(--s2);color:var(--m);cursor:pointer;border-radius:3px;
+  font-family:var(--mono);transition:all .12s;
+}
+.sort-btn.on{border-color:var(--a3);color:var(--a);background:var(--a2)}
+
+/* ── OPP CARDS ── */
+.opp-card{
+  background:var(--s1);border:1px solid rgba(255,255,255,.06);
+  border-radius:8px;padding:15px 18px;margin-bottom:8px;
+  transition:border-color .15s,transform .1s;
+}
+.opp-card:hover{border-color:rgba(255,255,255,.12);transform:translateY(-1px)}
+.opp-card.best{
+  border-color:var(--g3);
+  background:linear-gradient(135deg,var(--s1) 0%,rgba(0,255,136,.025) 100%);
+  box-shadow:0 0 20px rgba(0,255,136,.06);
+}
+.opp-card.best:hover{border-color:var(--g4)}
+
+.opp-top{display:flex;align-items:center;gap:8px;margin-bottom:12px;flex-wrap:wrap}
+.otag{font-size:8px;letter-spacing:.1em;text-transform:uppercase;padding:2px 7px;border-radius:3px;white-space:nowrap}
+.otag.sport{background:var(--s2);color:var(--m)}
+.otag.mkt{background:var(--b2);color:var(--b)}
+.otag.best-tag{background:var(--g2);color:var(--g);border:1px solid var(--g3)}
+.otag.prop{background:var(--p2);color:var(--p)}
+.opp-event{font-family:var(--disp);font-size:11px;letter-spacing:.04em;flex:1;line-height:1.3}
+.opp-profit{font-family:var(--disp);font-size:22px;font-weight:900;color:var(--g);
+  text-shadow:0 0 15px rgba(0,255,136,0.3);white-space:nowrap}
+
+.opp-legs{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:11px}
+.opp-leg{background:var(--s2);border-radius:6px;padding:11px 14px;border:1px solid rgba(255,255,255,.04)}
+.leg-book{font-size:8px;text-transform:uppercase;letter-spacing:.1em;margin-bottom:3px}
+.leg-book.hr{color:var(--r)}.leg-book.kal{color:var(--b)}.leg-book.oth{color:var(--m)}
+.leg-desc{font-size:11px;line-height:1.4;margin-bottom:4px}
+.leg-odds{font-size:22px;color:var(--b);letter-spacing:-.5px;font-weight:500}
+.leg-stake{font-size:10px;color:var(--g);margin-top:3px;font-weight:500}
+.leg-action{font-size:9px;color:var(--a);margin-top:4px;letter-spacing:.03em}
+
+.opp-footer{
+  display:flex;gap:14px;font-size:9px;color:var(--m);
+  border-top:1px solid rgba(255,255,255,.05);padding-top:9px;
+  flex-wrap:wrap;align-items:center;
+}
+.opp-footer strong{color:var(--t)}
+.opp-lock{color:var(--g);font-weight:700;font-family:var(--disp);font-size:11px;
+  text-shadow:0 0 10px rgba(0,255,136,.3)}
+
+/* ── PROMO TYPES ── */
+.promo-types{display:flex;gap:6px;margin-bottom:18px;flex-wrap:wrap}
+.ptype-btn{
+  flex:1;min-width:110px;font-family:var(--mono);font-size:10px;
+  padding:10px 8px;border:1px solid rgba(255,255,255,.06);
+  background:var(--s2);color:var(--m);cursor:pointer;border-radius:6px;
+  text-align:center;line-height:1.6;transition:all .12s;
+}
+.ptype-btn:hover{border-color:rgba(255,255,255,.12);color:var(--t)}
+.ptype-btn.on{border-color:var(--a3);color:var(--a);background:var(--a2)}
+.ptype-sub{font-size:8px;opacity:.6}
+
+/* ── MANUAL CALC RESULT ── */
+.result-box{
+  background:var(--s2);border:1px solid rgba(255,255,255,.08);
+  border-radius:7px;padding:16px 18px;margin-top:16px;
+}
+.result-title{font-size:9px;text-transform:uppercase;letter-spacing:.12em;color:var(--m);margin-bottom:12px}
+.result-row{
+  display:flex;justify-content:space-between;align-items:center;
+  font-size:12px;padding:5px 0;border-bottom:1px solid rgba(255,255,255,.04);
+}
+.result-row:last-child{border-bottom:none}
+.result-row .rl{color:var(--m)}
+.result-row .rv{font-weight:500}
+.rv.g{color:var(--g)}.rv.r{color:var(--r)}.rv.b{color:var(--b)}
+.hr-line{height:1px;background:rgba(255,255,255,.05);margin:6px 0}
+
+/* ── TABS ── */
+.tabs{display:flex;gap:1px;background:var(--s1);border:1px solid rgba(255,255,255,.05);border-radius:7px;padding:3px;width:fit-content;margin-bottom:20px}
+.tab-btn{
+  font-family:var(--mono);font-size:10px;padding:7px 16px;border:none;
+  background:transparent;color:var(--m);cursor:pointer;border-radius:5px;
+  letter-spacing:.07em;text-transform:uppercase;transition:all .12s;
+}
+.tab-btn:hover{color:var(--t)}
+.tab-btn.on{background:var(--s3);color:var(--t);border:1px solid rgba(255,255,255,.08)}
+
+/* ── EMPTY STATE ── */
+.empty-state{text-align:center;padding:60px 20px;color:var(--m)}
+.empty-logo{font-family:var(--disp);font-size:48px;font-weight:900;opacity:.06;margin-bottom:12px;color:var(--g)}
+.empty-state p{font-size:12px;line-height:1.8}
+
+/* ── RESPONSIVE ── */
+@media(max-width:600px){
+  .opp-legs{grid-template-columns:1fr}
+  .form-grid-2,.form-grid-3{grid-template-columns:1fr}
+  .logo{font-size:28px}
+  .step-label{display:none}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <!-- HEADER -->
+  <div class="hdr">
+    <div class="hdr-inner">
+      <div class="logo-block">
+        <div class="logo">GMP</div>
+        <div class="logo-sub">Glitchy Money Printer — Promo Hedge Engine</div>
+      </div>
+      <div class="hdr-pills">
+        <span class="hpill hr">Hard Rock FL</span>
+        <span class="hpill kal">Kalshi</span>
+        <span class="hpill bk">$6,000 bankroll</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- MAIN TABS -->
+  <div class="tabs">
+    <button class="tab-btn on" onclick="switchMainTab('hedger',this)">Promo Hedger</button>
+    <button class="tab-btn" onclick="switchMainTab('manual',this)">Manual Calc</button>
+  </div>
+
+  <!-- ═══════════════════════════════════════════════════════════════ -->
+  <!-- PROMO HEDGER TAB                                               -->
+  <!-- ═══════════════════════════════════════════════════════════════ -->
+  <div id="tab-hedger">
+
+    <!-- Step nav -->
+    <div class="steps">
+      <div class="step on" id="s1btn" onclick="goStep(1)">
+        <span class="step-num">01</span>
+        <span class="step-label">Paste Promo</span>
+      </div>
+      <div class="step" id="s2btn" onclick="goStep(2)">
+        <span class="step-num">02</span>
+        <span class="step-label">Parse + Confirm</span>
+      </div>
+      <div class="step" id="s3btn" onclick="goStep(3)">
+        <span class="step-num">03</span>
+        <span class="step-label">Live Odds + Hedges</span>
+      </div>
+    </div>
+
+    <!-- STEP 1 -->
+    <div id="step1">
+      <div class="panel">
+        <div class="panel-title" style="color:var(--g)">Paste Your Promotion</div>
+        <div class="panel-sub">
+          Copy and paste the promo text exactly as received — email, app notification, SMS, or screenshot caption.
+          GMP will auto-parse the type, amount, boost %, eligible markets, min odds, and all restrictions.
+        </div>
+        <textarea class="promo-paste" id="promo-text"
+          placeholder="Examples:&#10;&#10;'Get a 50% profit boost on any NBA moneyline or spread, max boost $50. Single game only. Valid today. Min odds -200.'&#10;&#10;'Your $100 bonus bet is ready. Valid on NBA, NHL, or MLB markets.'&#10;&#10;'Deposit $200, get $200 in bonus bets. 1x rollover required on any game.'"></textarea>
+
+        <div style="margin-top:14px">
+          <div style="font-size:8px;color:var(--m);text-transform:uppercase;letter-spacing:.12em;margin-bottom:7px">Sport (if promo specifies)</div>
+          <div class="sport-row">
+            <button class="sp-btn on" id="sp-nba" onclick="setSport(this,'nba')">NBA</button>
+            <button class="sp-btn" id="sp-nhl" onclick="setSport(this,'nhl')">NHL</button>
+            <button class="sp-btn" id="sp-mlb" onclick="setSport(this,'mlb')">MLB</button>
+            <button class="sp-btn" id="sp-any" onclick="setSport(this,'any')">Any Sport</button>
+          </div>
+        </div>
+
+        <div class="btn-row">
+          <button class="btn-g" onclick="parsePromo()">Parse Promo →</button>
+        </div>
+
+        <div id="p1-prog" class="prog-wrap" style="display:none">
+          <div class="prog-label" id="p1-lbl">Parsing promo...</div>
+          <div class="prog-track"><div class="prog-fill" id="p1-fill" style="width:20%"></div></div>
+        </div>
+        <div class="err-box" id="p1-err"></div>
+      </div>
+    </div>
+
+    <!-- STEP 2 -->
+    <div id="step2" style="display:none">
+      <div class="panel">
+        <div class="panel-title" style="color:var(--b)">Parsed Promotion</div>
+        <div class="panel-sub">GMP extracted the details below from your promo text. Verify before fetching live odds.</div>
+
+        <div class="parsed-grid" id="parsed-grid"></div>
+        <div class="warn-box" id="constraints-box" style="display:none"></div>
+
+        <div class="btn-row">
+          <button class="btn-g" id="fetch-btn" onclick="fetchAndHedge()">Fetch Live Odds + Find Best Hedges →</button>
+          <button class="btn-b" onclick="goStep(1)">← Edit Promo</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- STEP 3 -->
+    <div id="step3" style="display:none">
+      <div id="p3-prog" class="prog-wrap" style="display:none">
+        <div class="prog-label" id="p3-lbl">Connecting to Hard Rock FL...</div>
+        <div class="prog-track"><div class="prog-fill" id="p3-fill" style="width:0%"></div></div>
+      </div>
+      <div class="err-box" id="p3-err"></div>
+
+      <div id="opps-section" style="display:none">
+        <div class="sum-bar">
+          <div>
+            <div class="sum-big-label">BEST LOCKED PROFIT</div>
+            <div class="sum-big" id="sum-profit">$0.00</div>
+          </div>
+          <div class="sum-cells" id="sum-cells"></div>
+          <div style="display:flex;gap:7px;flex-direction:column;align-items:flex-end">
+            <button class="btn-b" onclick="goStep(1)" style="white-space:nowrap">New Promo</button>
+            <button class="btn-b" onclick="fetchAndHedge()" style="white-space:nowrap;font-size:9px;padding:6px 14px">↻ Refresh Odds</button>
+          </div>
+        </div>
+
+        <div class="sort-row">
+          <span>Sort:</span>
+          <button class="sort-btn on" onclick="doSort('profit',this)">Best Profit</button>
+          <button class="sort-btn" onclick="doSort('conv',this)">Conversion %</button>
+          <button class="sort-btn" onclick="doSort('market',this)">Market</button>
+          <button class="sort-btn" onclick="doSort('event',this)">Event</button>
+          <span id="opp-count" style="margin-left:auto"></span>
+        </div>
+
+        <div id="opps-list"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══════════════════════════════════════════════════════════════ -->
+  <!-- MANUAL CALC TAB                                                 -->
+  <!-- ═══════════════════════════════════════════════════════════════ -->
+  <div id="tab-manual" style="display:none">
+
+    <!-- Manual Arb -->
+    <div class="panel">
+      <div class="panel-title" style="color:var(--a)">Manual Arb Calculator</div>
+      <div class="panel-sub">Enter odds from Hard Rock, Kalshi, or any book by hand. American format (+150, -110).</div>
+      <div class="form-grid-2">
+        <div class="field-group"><label>Book 1</label><input id="m-bk1" value="Hard Rock FL"></div>
+        <div class="field-group"><label>Book 2</label><input id="m-bk2" value="Kalshi"></div>
+      </div>
+      <div class="form-grid-2">
+        <div class="field-group"><label>Side / Outcome 1</label><input id="m-out1" placeholder="e.g. Heat ML, Over 221.5"></div>
+        <div class="field-group"><label>Side / Outcome 2</label><input id="m-out2" placeholder="e.g. Celtics ML, Under 221.5"></div>
+      </div>
+      <div class="form-grid-3">
+        <div class="field-group"><label>Odds (Book 1)</label><input id="m-odds1" type="number" placeholder="+150"></div>
+        <div class="field-group"><label>Odds (Book 2)</label><input id="m-odds2" type="number" placeholder="-130"></div>
+        <div class="field-group"><label>Total Stake ($)</label><input id="m-stake" type="number" value="600"></div>
+      </div>
+      <div class="btn-row">
+        <button class="btn-g" onclick="calcManual()">Calculate →</button>
+      </div>
+      <div id="manual-result" style="display:none" class="result-box">
+        <div class="result-title" id="manual-result-title"></div>
+        <div id="manual-rows"></div>
+      </div>
+    </div>
+
+    <!-- Promo Hedge Calc -->
+    <div class="panel">
+      <div class="panel-title" style="color:var(--a)">Promo Hedge Calculator</div>
+      <div class="panel-sub">Manually calculate hedge stakes for a promo. Enter odds you see on each book.</div>
+
+      <div class="promo-types">
+        <button class="ptype-btn on" onclick="setPromoType(this,'bonus')">
+          Bonus Bet<br><span class="ptype-sub">stake not returned</span>
+        </button>
+        <button class="ptype-btn" onclick="setPromoType(this,'free')">
+          Free Bet<br><span class="ptype-sub">stake not returned</span>
+        </button>
+        <button class="ptype-btn" onclick="setPromoType(this,'boost')">
+          Profit Boost<br><span class="ptype-sub">boosted odds</span>
+        </button>
+        <button class="ptype-btn" onclick="setPromoType(this,'deposit')">
+          Deposit Match<br><span class="ptype-sub">rollover req.</span>
+        </button>
+      </div>
+
+      <div class="form-grid-3" id="promo-fields">
+        <div class="field-group"><label id="p-amt-lbl">Promo Amount ($)</label><input id="p-amt" type="number" placeholder="100"></div>
+        <div class="field-group"><label id="p-odds-lbl">Promo Bet Odds</label><input id="p-odds" type="number" placeholder="+200"></div>
+        <div class="field-group"><label>Hedge Odds (other side)</label><input id="p-hedge" type="number" placeholder="-180"></div>
+      </div>
+      <div id="boost-extra" style="display:none" class="form-grid-2">
+        <div class="field-group"><label>Boost % (e.g. 50 for 50%)</label><input id="p-boost-pct" type="number" placeholder="50"></div>
+        <div class="field-group"><label>Max Boost Dollars (0 = no cap)</label><input id="p-boost-max" type="number" placeholder="0"></div>
+      </div>
+      <div id="deposit-extra" style="display:none" class="form-grid-2">
+        <div class="field-group"><label>Rollover (e.g. 1 for 1x)</label><input id="p-rollover" type="number" placeholder="1" value="1"></div>
+      </div>
+
+      <div class="btn-row">
+        <button class="btn-g" onclick="calcPromo()">Calculate →</button>
+      </div>
+      <div id="promo-result" style="display:none" class="result-box">
+        <div class="result-title">Hedge Breakdown</div>
+        <div id="promo-rows"></div>
+      </div>
+    </div>
+  </div>
+
+</div><!-- /wrap -->
+
+<script>
+// ─── CONFIG ───────────────────────────────────────────────────────────────
+const ODDS_KEY  = '3ba22b1062aea541efdd88bd50514db1';
+const ANTH_KEY  = ''; // Leave blank — API calls go direct from browser (no auth needed for Odds API)
+const BANKROLL  = 6000;
+const HR_KEY    = 'hardrockbet_fl';
+const KAL_KEY   = 'kalshi';
+
+// Market definitions per sport
+const SPORT_CFG = {
+  nba: {
+    apiKey: 'basketball_nba', label: 'NBA',
+    bulkMkts: ['h2h', 'totals'],
+    perEventMkts: ['alternate_spreads'],
+  },
+  nhl: {
+    apiKey: 'icehockey_nhl', label: 'NHL',
+    bulkMkts: [
+      'h2h','spreads','totals','team_totals',
+      'h2h_p1','h2h_p2','h2h_p3',
+      'h2h_3_way_p1','h2h_3_way_p2','h2h_3_way_p3',
+      'spreads_p1','spreads_p2','spreads_p3'
+    ],
+    perEventMkts: [],
+  },
+  mlb: {
+    apiKey: 'baseball_mlb', label: 'MLB',
+    bulkMkts: ['h2h','spreads','team_totals'],
+    perEventMkts: [],
+  }
+};
+
+const MKT_LABELS = {
+  h2h:'Moneyline', spreads:'Spread', totals:'Game Total O/U',
+  alternate_spreads:'Alt Spread', team_totals:'Team Total',
+  h2h_p1:'P1 Moneyline', h2h_p2:'P2 Moneyline', h2h_p3:'P3 Moneyline',
+  h2h_3_way_p1:'P1 3-Way ML', h2h_3_way_p2:'P2 3-Way ML', h2h_3_way_p3:'P3 3-Way ML',
+  spreads_p1:'P1 Spread', spreads_p2:'P2 Spread', spreads_p3:'P3 Spread',
+};
+
+// Market type → API keys mapping
+const MKT_TYPE_MAP = {
+  moneyline: ['h2h','h2h_p1','h2h_p2','h2h_p3','h2h_3_way_p1','h2h_3_way_p2','h2h_3_way_p3'],
+  spread:    ['spreads','spreads_p1','spreads_p2','spreads_p3','alternate_spreads'],
+  total:     ['totals'],
+  team_total:['team_totals'],
+  alt_spread:['alternate_spreads'],
+  period:    ['h2h_p1','h2h_p2','h2h_p3','h2h_3_way_p1','h2h_3_way_p2','h2h_3_way_p3','spreads_p1','spreads_p2','spreads_p3'],
+};
+
+// ─── STATE ────────────────────────────────────────────────────────────────
+let promoSport  = 'nba';
+let parsedPromo = null;
+let allOpps     = [];
+let manualPromoType = 'bonus';
+
+// ─── UI HELPERS ───────────────────────────────────────────────────────────
+function switchMainTab(name, btn) {
+  document.getElementById('tab-hedger').style.display = name==='hedger' ? '' : 'none';
+  document.getElementById('tab-manual').style.display  = name==='manual'  ? '' : 'none';
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('on'));
+  btn.classList.add('on');
+}
+
+function goStep(n) {
+  [1,2,3].forEach(i => {
+    document.getElementById('step'+i).style.display = i===n ? '' : 'none';
+    document.getElementById('s'+i+'btn').classList.toggle('on', i===n);
+  });
+}
+
+function setSport(btn, s) {
+  promoSport = s;
+  ['nba','nhl','mlb','any'].forEach(x => document.getElementById('sp-'+x).classList.remove('on'));
+  btn.classList.add('on');
+}
+
+function setProgress(id, label, pct) {
+  document.getElementById(id+'-lbl').textContent = label;
+  document.getElementById(id+'-fill').style.width = pct + '%';
+}
+
+function showErr(id, msg) {
+  const el = document.getElementById(id);
+  el.innerHTML = '⚠ ' + msg;
+  el.style.display = '';
+}
+
+function hideErr(id) { document.getElementById(id).style.display = 'none'; }
+
+function toDecimal(american) {
+  const n = parseFloat(american);
+  if (isNaN(n)) return null;
+  return n > 0 ? n/100+1 : 100/Math.abs(n)+1;
+}
+
+function fmtAm(p) { return p > 0 ? '+'+p : ''+p; }
+
+function fmtDate(d) {
+  return new Date(d).toLocaleDateString('en-US', {
+    weekday:'short', month:'short', day:'numeric',
+    hour:'2-digit', minute:'2-digit'
+  });
+}
+
+function delay(ms) { return new Promise(r => setTimeout(r, ms)); }
+
+// ─── ODDS API FETCH ────────────────────────────────────────────────────────
+// Direct browser fetch — works perfectly from GitHub Pages (real domain, no CORS issues)
+async function fetchOdds(sportKey, bookmaker, region, markets) {
+  const url = `https://api.the-odds-api.com/v4/sports/${sportKey}/odds/?apiKey=${ODDS_KEY}&regions=${region}&markets=${markets}&oddsFormat=american&bookmakers=${bookmaker}`;
+  const res = await fetch(url);
+  if (!res.ok) {
+    const txt = await res.text();
+    throw new Error(`Odds API ${res.status}: ${txt}`);
+  }
+  return res.json();
+}
+
+async function fetchEventOdds(sportKey, eventId, bookmakers, markets) {
+  const url = `https://api.the-odds-api.com/v4/sports/${sportKey}/events/${eventId}/odds?apiKey=${ODDS_KEY}&regions=us2&markets=${markets}&oddsFormat=american&bookmakers=${bookmakers}`;
+  const res = await fetch(url);
+  if (!res.ok) return null;
+  return res.json();
+}
+
+// ─── ANTHROPIC API (promo parser only) ───────────────────────────────────
+async function callClaude(system, userMsg) {
+  const res = await fetch('https://api.anthropic.com/v1/messages', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      model: 'claude-sonnet-4-20250514',
+      max_tokens: 1000,
+      system,
+      messages: [{ role: 'user', content: userMsg }]
+    })
+  });
+  const data = await res.json();
+  const text = data.content?.find(b => b.type === 'text')?.text || '';
+  const clean = text.replace(/```json|```/g, '').trim();
+  const start = Math.min(
+    clean.indexOf('{') === -1 ? 999999 : clean.indexOf('{'),
+    clean.indexOf('[') === -1 ? 999999 : clean.indexOf('[')
+  );
+  const end = Math.max(clean.lastIndexOf('}'), clean.lastIndexOf(']')) + 1;
+  if (start >= end) throw new Error('No JSON in response');
+  return JSON.parse(clean.slice(start, end));
+}
+
+// ─── STEP 1: PARSE PROMO ─────────────────────────────────────────────────
+async function parsePromo() {
+  const text = document.getElementById('promo-text').value.trim();
+  if (!text) { showErr('p1-err', 'Please paste your promo text first.'); return; }
+
+  hideErr('p1-err');
+  document.getElementById('p1-prog').style.display = '';
+  setProgress('p1', 'Sending to GMP parser...', 30);
+
+  const sportCtx = promoSport === 'any' ? 'NBA, NHL, or MLB' : promoSport.toUpperCase();
+
+  const system = `You are GMP, a sports betting promo parser. Return ONLY valid JSON, no markdown, no explanation, no code fences.
+
+JSON schema:
+{
+  "type": "bonus_bet" | "free_bet" | "profit_boost" | "deposit_match" | "parlay_insurance" | "other",
+  "amount": number,
+  "boost_pct": number | null,
+  "max_boost_dollars": number | null,
+  "min_odds": number | null,
+  "max_odds": number | null,
+  "eligible_markets": string[],
+  "eligible_sports": string[],
+  "rollover": number | null,
+  "single_game_only": boolean,
+  "parlay_required": boolean,
+  "constraints": string,
+  "summary": string
+}
+
+eligible_markets must use ONLY these values: "moneyline", "spread", "total", "team_total", "alt_spread", "period"
+eligible_sports must use ONLY these values: "nba", "nhl", "mlb"
+If no sport restriction stated, include all three.
+If no market restriction stated, leave eligible_markets as empty array (means all markets).`;
+
+  try {
+    setProgress('p1', 'Parsing promo...', 60);
+    parsedPromo = await callClaude(system, `Sport context: ${sportCtx}\n\nPromo text:\n${text}`);
+    parsedPromo._rawText = text;
+    setProgress('p1', 'Done!', 100);
+    setTimeout(() => document.getElementById('p1-prog').style.display = 'none', 500);
+    renderParsed();
+    goStep(2);
+  } catch (e) {
+    document.getElementById('p1-prog').style.display = 'none';
+    showErr('p1-err', 'Parse failed: ' + e.message + '. Check your connection and try again.');
+  }
+}
+
+function renderParsed() {
+  if (!parsedPromo) return;
+  const p = parsedPromo;
+  const typeLabels = {
+    bonus_bet:'Bonus Bet', free_bet:'Free Bet', profit_boost:'Profit Boost',
+    deposit_match:'Deposit Match', parlay_insurance:'Parlay Insurance', other:'Other'
+  };
+  const cells = [
+    { l:'Promo Type',     v: typeLabels[p.type] || p.type,                      c:'p' },
+    { l:'Amount',         v: p.amount ? '$'+p.amount : '—',                     c:'g' },
+    { l:'Boost %',        v: p.boost_pct ? p.boost_pct+'%' : '—',               c:'a' },
+    { l:'Max Boost $',    v: p.max_boost_dollars ? '$'+p.max_boost_dollars : 'No cap', c:'a' },
+    { l:'Min Odds',       v: p.min_odds ? fmtAm(p.min_odds) : 'None',           c:'b' },
+    { l:'Eligible Sports',v: (p.eligible_sports||[]).join(', ').toUpperCase()||'All', c:'b' },
+    { l:'Eligible Mkts',  v: (p.eligible_markets||[]).join(', ') || 'All',       c:'g' },
+    { l:'Single Game',    v: p.single_game_only ? 'Yes' : 'No',                 c:'b' },
+    { l:'Rollover',       v: p.rollover ? p.rollover+'x' : 'None',              c:'a' },
+    { l:'Parlay Required',v: p.parlay_required ? 'Yes' : 'No',                  c:'r' },
+  ];
+
+  document.getElementById('parsed-grid').innerHTML = cells.map(c =>
+    `<div class="pc"><div class="pc-label">${c.l}</div><div class="pc-value ${c.c}">${c.v}</div></div>`
+  ).join('');
+
+  const cb = document.getElementById('constraints-box');
+  if (p.constraints) {
+    cb.textContent = 'Restrictions: ' + p.constraints;
+    cb.style.display = '';
+  } else {
+    cb.style.display = 'none';
+  }
+}
+
+// ─── STEP 3: FETCH ODDS + COMPUTE HEDGES ─────────────────────────────────
+function isMktEligible(mktKey) {
+  const em = parsedPromo?.eligible_markets || [];
+  if (!em.length) return true; // no restriction = all eligible
+  return em.some(type => (MKT_TYPE_MAP[type] || []).includes(mktKey));
+}
+
+async function fetchAndHedge() {
+  goStep(3);
+  document.getElementById('opps-section').style.display = 'none';
+  hideErr('p3-err');
+  document.getElementById('p3-prog').style.display = '';
+  setProgress('p3', 'Starting...', 3);
+
+  const sports = (parsedPromo?.eligible_sports?.length > 0)
+    ? parsedPromo.eligible_sports
+    : (promoSport === 'any' ? ['nba','nhl','mlb'] : [promoSport]);
+
+  let allEvents = [];
+
+  try {
+    let done = 0, total = sports.length * 2;
+
+    for (const sport of sports) {
+      const cfg = SPORT_CFG[sport];
+      if (!cfg) { done += 2; continue; }
+
+      const eligibleBulk = cfg.bulkMkts.filter(isMktEligible);
+      if (!eligibleBulk.length) { done += 2; continue; }
+
+      // Fetch Hard Rock FL
+      setProgress('p3', `Fetching ${cfg.label} — Hard Rock FL...`, 5 + (done/total)*75);
+      const hrData = await fetchOdds(cfg.apiKey, HR_KEY, 'us2', eligibleBulk.join(',')).catch(() => []);
+      done++;
+
+      // Fetch Kalshi (only markets it covers: h2h, totals, spreads)
+      setProgress('p3', `Fetching ${cfg.label} — Kalshi...`, 5 + (done/total)*75);
+      const kalMkts = eligibleBulk.filter(m => ['h2h','totals','spreads'].includes(m));
+      const kalData = kalMkts.length
+        ? await fetchOdds(cfg.apiKey, KAL_KEY, 'us_ex', kalMkts.join(',')).catch(() => [])
+        : [];
+      done++;
+
+      const merged = mergeByEvent([hrData, kalData]);
+
+      // Alt spreads for NBA (per-event endpoint)
+      if (sport === 'nba' && isMktEligible('alternate_spreads') && merged.length > 0) {
+        const slice = merged.slice(0, 5);
+        for (let i = 0; i < slice.length; i++) {
+          setProgress('p3', `Fetching NBA alt spreads (${i+1}/${slice.length})...`, 65 + (i/slice.length)*15);
+          const pd = await fetchEventOdds(cfg.apiKey, slice[i].id, HR_KEY, 'alternate_spreads').catch(() => null);
+          if (pd?.bookmakers) mergeBookmakers(slice[i], pd.bookmakers);
+          await delay(120);
+        }
+      }
+
+      allEvents.push(...merged.map(ev => ({ ...ev, _sport: sport, _sportLabel: cfg.label })));
+    }
+
+    setProgress('p3', 'Calculating best hedges...', 92);
+    allOpps = computeHedgeOpps(allEvents);
+    allOpps.sort((a, b) => b.lockedProfit - a.lockedProfit);
+
+    setProgress('p3', 'Done!', 100);
+    setTimeout(() => document.getElementById('p3-prog').style.display = 'none', 400);
+
+    renderOpps();
+    document.getElementById('opps-section').style.display = '';
+
+  } catch (e) {
+    document.getElementById('p3-prog').style.display = 'none';
+    showErr('p3-err', 'Fetch error: ' + e.message + '. Make sure you are connected to the internet.');
+  }
+}
+
+function mergeByEvent(datasets) {
+  const map = {};
+  for (const ds of datasets) {
+    for (const ev of (Array.isArray(ds) ? ds : [])) {
+      if (!map[ev.id]) map[ev.id] = { ...ev, bookmakers: [] };
+      mergeBookmakers(map[ev.id], ev.bookmakers || []);
+    }
+  }
+  return Object.values(map);
+}
+
+function mergeBookmakers(ev, bms) {
+  for (const bm of bms) {
+    const ex = ev.bookmakers.find(b => b.key === bm.key);
+    if (!ex) {
+      ev.bookmakers.push({ ...bm });
+    } else {
+      for (const mkt of (bm.markets || [])) {
+        if (!ex.markets) ex.markets = [];
+        if (!ex.markets.find(m => m.key === mkt.key)) ex.markets.push(mkt);
+      }
+    }
+  }
+}
+
+// ─── HEDGE MATH ───────────────────────────────────────────────────────────
+function computeHedgeOpps(events) {
+  const opps = [];
+
+  for (const ev of events) {
+    // Build index: mktKey → outcomeKey → bookKey → {price, dec, book}
+    const byMkt = {};
+    for (const bm of (ev.bookmakers || [])) {
+      for (const mkt of (bm.markets || [])) {
+        if (!isMktEligible(mkt.key)) continue;
+        if (!byMkt[mkt.key]) byMkt[mkt.key] = {};
+        for (const oc of (mkt.outcomes || [])) {
+          const k = oc.name
+            + (oc.point !== undefined ? '|' + oc.point : '')
+            + (oc.description ? '|' + oc.description : '');
+          if (!byMkt[mkt.key][k]) byMkt[mkt.key][k] = {};
+          byMkt[mkt.key][k][bm.key] = {
+            price: oc.price, dec: toDecimal(oc.price),
+            book: bm.title, bookKey: bm.key
+          };
+        }
+      }
+    }
+
+    for (const [mktKey, outcomes] of Object.entries(byMkt)) {
+      const mktLbl = MKT_LABELS[mktKey] || mktKey;
+      const keys = Object.keys(outcomes);
+
+      for (let i = 0; i < keys.length; i++) {
+        for (let j = i + 1; j < keys.length; j++) {
+          const k1 = keys[i], k2 = keys[j];
+
+          // For spread/total markets: require same line
+          if (['spreads','totals','team_totals','alternate_spreads'].includes(mktKey) ||
+              mktKey.startsWith('spreads_') || mktKey.startsWith('totals_') || mktKey.startsWith('team_totals_')) {
+            const p1 = k1.split('|')[1], p2 = k2.split('|')[1];
+            if (p1 && p2 && p1 !== p2) continue;
+          }
+
+          // Pair every book on side1 with every book on side2
+          for (const [bk1, side1] of Object.entries(outcomes[k1])) {
+            for (const [bk2, side2] of Object.entries(outcomes[k2])) {
+              if (bk1 === bk2) continue;
+              if (!side1.dec || !side2.dec) continue;
+
+              // Check min odds constraint
+              if (parsedPromo?.min_odds && side1.price < parsedPromo.min_odds) continue;
+
+              const result = hedgeMath(parsedPromo, side1, side2);
+              if (!result || result.lockedProfit <= 0) continue;
+
+              opps.push({
+                event: (ev.home_team && ev.away_team)
+                  ? `${ev.away_team} @ ${ev.home_team}`
+                  : (ev.name || ev.description || 'Event'),
+                sport: ev._sportLabel || ev.sport_key,
+                date: ev.commence_time,
+                market: mktLbl,
+                mktKey,
+                side1Label: k1.split('|').join(' '),
+                side2Label: k2.split('|').join(' '),
+                side1, side2,
+                ...result
+              });
+            }
+          }
+        }
+      }
+    }
+  }
+
+  return opps;
+}
+
+function hedgeMath(p, promoSide, hedgeSide) {
+  if (!p) return null;
+  const d1 = promoSide.dec, d2 = hedgeSide.dec;
+
+  if (p.type === 'profit_boost') {
+    const betAmt = p.amount || 100;
+    const boostPct = (p.boost_pct || 0) / 100;
+    const baseProfitPer1 = d1 - 1;
+    let boostedProfit = betAmt * baseProfitPer1 * (1 + boostPct);
+    if (p.max_boost_dollars) {
+      const baseProfit = betAmt * baseProfitPer1;
+      boostedProfit = Math.min(boostedProfit, baseProfit + p.max_boost_dollars);
+    }
+    const boostedDec = boostedProfit / betAmt + 1;
+    const hedge = (betAmt * boostedDec) / d2;
+    const net_win  = betAmt * (boostedDec - 1) - hedge;
+    const net_lose = hedge * (d2 - 1) - betAmt;
+    const locked   = Math.min(net_win, net_lose);
+    return {
+      promoType: 'Profit Boost',
+      promoStake: betAmt, hedgeStake: +hedge.toFixed(2),
+      totalCash: +(betAmt + hedge).toFixed(2),
+      net_win: +net_win.toFixed(2), net_lose: +net_lose.toFixed(2),
+      lockedProfit: +locked.toFixed(2),
+      convRate: +((locked / betAmt) * 100).toFixed(1),
+    };
+  }
+
+  if (p.type === 'bonus_bet' || p.type === 'free_bet') {
+    const betAmt = p.amount || 50;
+    const winProfit = betAmt * (d1 - 1);
+    const hedge = winProfit / d2;
+    const net_win  = winProfit - hedge;
+    const net_lose = hedge * (d2 - 1);
+    const locked   = Math.min(net_win, net_lose);
+    if (locked <= 0) return null;
+    return {
+      promoType: p.type === 'bonus_bet' ? 'Bonus Bet' : 'Free Bet',
+      promoStake: betAmt, hedgeStake: +hedge.toFixed(2),
+      totalCash: +hedge.toFixed(2),
+      net_win: +net_win.toFixed(2), net_lose: +net_lose.toFixed(2),
+      lockedProfit: +locked.toFixed(2),
+      convRate: +((locked / betAmt) * 100).toFixed(1),
+    };
+  }
+
+  if (p.type === 'deposit_match') {
+    const betAmt  = p.amount || 100;
+    const rollover = p.rollover || 1;
+    const rollAmt  = betAmt * rollover;
+    const hedge    = (rollAmt * d1) / d2;
+    const net_win  = rollAmt * (d1 - 1) - hedge + betAmt;
+    const net_lose = hedge * (d2 - 1) - rollAmt + betAmt;
+    const locked   = Math.min(net_win, net_lose);
+    if (locked <= 0) return null;
+    return {
+      promoType: 'Deposit Match',
+      promoStake: rollAmt, hedgeStake: +hedge.toFixed(2),
+      totalCash: +(rollAmt + hedge).toFixed(2),
+      net_win: +net_win.toFixed(2), net_lose: +net_lose.toFixed(2),
+      lockedProfit: +locked.toFixed(2),
+      convRate: +((locked / betAmt) * 100).toFixed(1),
+    };
+  }
+
+  return null;
+}
+
+// ─── RENDER OPPORTUNITIES ─────────────────────────────────────────────────
+function renderOpps() {
+  const best = allOpps[0];
+  document.getElementById('sum-profit').textContent = best ? '+$' + best.lockedProfit.toFixed(2) : '$0.00';
+
+  const summaryData = [
+    { l:'Opportunities', v: allOpps.length,                                 c:'b' },
+    { l:'Best Conv Rate', v: (allOpps[0]?.convRate || 0).toFixed(1)+'%',   c:'a' },
+    { l:'Promo Type',     v: (parsedPromo?.type||'').replace(/_/g,' '),     c:'p' },
+    { l:'Sport(s)',       v: [...new Set(allOpps.map(o=>o.sport))].join(', '), c:'g' },
+  ];
+  document.getElementById('sum-cells').innerHTML = summaryData.map(d =>
+    `<div class="sum-cell"><div class="pc-label">${d.l}</div><div class="pc-value ${d.c}">${d.v}</div></div>`
+  ).join('');
+
+  document.getElementById('opp-count').textContent = allOpps.length + ' opportunities found';
+  renderList(allOpps);
+}
+
+function doSort(mode, btn) {
+  document.querySelectorAll('.sort-btn').forEach(b => b.classList.remove('on'));
+  btn.classList.add('on');
+  const sorted = [...allOpps];
+  if      (mode === 'profit') sorted.sort((a,b) => b.lockedProfit - a.lockedProfit);
+  else if (mode === 'conv')   sorted.sort((a,b) => b.convRate - a.convRate);
+  else if (mode === 'market') sorted.sort((a,b) => a.market.localeCompare(b.market));
+  else if (mode === 'event')  sorted.sort((a,b) => a.event.localeCompare(b.event));
+  renderList(sorted);
+}
+
+function renderList(opps) {
+  const el = document.getElementById('opps-list');
+
+  if (!opps.length) {
+    el.innerHTML = `<div class="empty-state">
+      <div class="empty-logo">GMP</div>
+      <p>No hedgeable opportunities found for this promo on Hard Rock FL + Kalshi.<br>
+      <span style="font-size:11px;opacity:.6">Try a different sport, or the promo may not have matching Kalshi markets right now.</span></p>
+    </div>`;
+    return;
+  }
+
+  el.innerHTML = opps.slice(0, 30).map((o, idx) => {
+    const isTop  = idx === 0;
+    const bk1cls = o.side1.bookKey === HR_KEY ? 'hr' : o.side1.bookKey === KAL_KEY ? 'kal' : 'oth';
+    const bk2cls = o.side2.bookKey === HR_KEY ? 'hr' : o.side2.bookKey === KAL_KEY ? 'kal' : 'oth';
+    const pAction = `← Use ${o.promoType.toUpperCase()} HERE`;
+
+    return `<div class="opp-card${isTop ? ' best' : ''}">
+      <div class="opp-top">
+        <span class="otag sport">${o.sport}</span>
+        <span class="otag mkt">${o.market}</span>
+        ${isTop ? '<span class="otag best-tag">★ BEST HEDGE</span>' : ''}
+        <span class="opp-event">${o.event}</span>
+        <span class="opp-profit">+$${o.lockedProfit.toFixed(2)}</span>
+      </div>
+      <div class="opp-legs">
+        <div class="opp-leg">
+          <div class="leg-book ${bk1cls}">${o.side1.book}</div>
+          <div class="leg-desc">${o.side1Label}</div>
+          <div class="leg-odds">${fmtAm(o.side1.price)}</div>
+          <div class="leg-stake">$${o.promoStake.toFixed(2)}</div>
+          <div class="leg-action">${pAction}</div>
+        </div>
+        <div class="opp-leg">
+          <div class="leg-book ${bk2cls}">${o.side2.book}</div>
+          <div class="leg-desc">${o.side2Label}</div>
+          <div class="leg-odds">${fmtAm(o.side2.price)}</div>
+          <div class="leg-stake">Hedge $${o.hedgeStake.toFixed(2)}</div>
+          <div class="leg-action">← Place hedge HERE</div>
+        </div>
+      </div>
+      <div class="opp-footer">
+        <span>Promo wins: <strong style="color:var(--g)">+$${o.net_win.toFixed(2)}</strong></span>
+        <span>Hedge wins: <strong style="color:var(--g)">+$${o.net_lose.toFixed(2)}</strong></span>
+        <span>Conv: <strong>${o.convRate.toFixed(1)}%</strong></span>
+        ${o.totalCash ? `<span>Cash out: <strong>$${o.totalCash.toFixed(2)}</strong></span>` : ''}
+        <span class="opp-lock">LOCKED +$${o.lockedProfit.toFixed(2)}</span>
+        <span style="margin-left:auto;opacity:.4;font-size:8px">${fmtDate(o.date)}</span>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+// ─── MANUAL CALCULATORS ───────────────────────────────────────────────────
+function calcManual() {
+  const d1 = toDecimal(document.getElementById('m-odds1').value);
+  const d2 = toDecimal(document.getElementById('m-odds2').value);
+  const total = parseFloat(document.getElementById('m-stake').value) || 600;
+  const bk1 = document.getElementById('m-bk1').value || 'Book 1';
+  const bk2 = document.getElementById('m-bk2').value || 'Book 2';
+  const out1 = document.getElementById('m-out1').value || 'Side 1';
+  const out2 = document.getElementById('m-out2').value || 'Side 2';
+  if (!d1 || !d2) return;
+
+  const implied = 1/d1 + 1/d2;
+  const profit  = (1 - implied) * 100;
+  const isArb   = implied < 1;
+  const s1 = total / (1 + d1/d2);
+  const s2 = total - s1;
+  const profitDollar = s1*d1 - total;
+
+  const box = document.getElementById('manual-result');
+  box.style.display = '';
+  const title = document.getElementById('manual-result-title');
+  title.textContent = isArb ? '✓ Arbitrage Found' : '✗ No Arbitrage';
+  title.style.color = isArb ? 'var(--g)' : 'var(--r)';
+
+  document.getElementById('manual-rows').innerHTML = `
+    <div class="result-row"><span class="rl">Implied total</span><span class="rv ${isArb?'g':'r'}">${(implied*100).toFixed(2)}%</span></div>
+    <div class="result-row"><span class="rl">Profit margin</span><span class="rv ${isArb?'g':'r'}">${isArb?'+':''}${profit.toFixed(2)}%</span></div>
+    <div class="hr-line"></div>
+    <div class="result-row"><span class="rl">Stake on ${bk1} (${out1})</span><span class="rv b">$${s1.toFixed(2)}</span></div>
+    <div class="result-row"><span class="rl">Stake on ${bk2} (${out2})</span><span class="rv b">$${s2.toFixed(2)}</span></div>
+    <div class="result-row"><span class="rl">Total staked</span><span class="rv">$${total.toFixed(2)}</span></div>
+    <div class="hr-line"></div>
+    <div class="result-row"><span class="rl">Guaranteed profit</span><span class="rv ${isArb?'g':'r'}">${isArb?'+$':'−$'}${Math.abs(profitDollar).toFixed(2)}</span></div>`;
+}
+
+function setPromoType(btn, type) {
+  manualPromoType = type;
+  document.querySelectorAll('.ptype-btn').forEach(b => b.classList.remove('on'));
+  btn.classList.add('on');
+  document.getElementById('boost-extra').style.display   = type === 'boost'   ? '' : 'none';
+  document.getElementById('deposit-extra').style.display = type === 'deposit' ? '' : 'none';
+  const amtLbl  = { bonus:'Promo Amount ($)', free:'Free Bet Amount ($)', boost:'Bet Amount ($)', deposit:'Deposit Match Amount ($)' };
+  const oddsLbl = { bonus:'Promo Bet Odds', free:'Free Bet Odds', boost:'Boosted Odds (after boost)', deposit:'Rollover Bet Odds' };
+  document.getElementById('p-amt-lbl').textContent  = amtLbl[type];
+  document.getElementById('p-odds-lbl').textContent = oddsLbl[type];
+  document.getElementById('promo-result').style.display = 'none';
+}
+
+function calcPromo() {
+  const amt   = parseFloat(document.getElementById('p-amt').value);
+  const d1    = toDecimal(document.getElementById('p-odds').value);
+  const d2    = toDecimal(document.getElementById('p-hedge').value);
+  if (!amt || !d1 || !d2) return;
+
+  let rows = '', hedge, net_win, net_lose, locked, conv = null, totalCash = null;
+
+  if (manualPromoType === 'bonus' || manualPromoType === 'free') {
+    const winProfit = amt * (d1 - 1);
+    hedge    = winProfit / d2;
+    net_win  = winProfit - hedge;
+    net_lose = hedge * (d2 - 1);
+    locked   = Math.min(net_win, net_lose);
+    conv     = +((locked / amt) * 100).toFixed(1);
+  } else if (manualPromoType === 'boost') {
+    const boostPct = (parseFloat(document.getElementById('p-boost-pct').value) || 0) / 100;
+    const maxBoost = parseFloat(document.getElementById('p-boost-max').value) || 0;
+    const baseProfitPer1 = d1 - 1;
+    let boostedProfit = amt * baseProfitPer1 * (1 + boostPct);
+    if (maxBoost > 0) boostedProfit = Math.min(boostedProfit, amt * baseProfitPer1 + maxBoost);
+    const boostedDec = boostedProfit / amt + 1;
+    hedge    = (amt * boostedDec) / d2;
+    net_win  = amt * (boostedDec - 1) - hedge;
+    net_lose = hedge * (d2 - 1) - amt;
+    locked   = Math.min(net_win, net_lose);
+    totalCash = +(amt + hedge).toFixed(2);
+  } else if (manualPromoType === 'deposit') {
+    const rollover = parseFloat(document.getElementById('p-rollover').value) || 1;
+    const rollAmt  = amt * rollover;
+    hedge    = (rollAmt * d1) / d2;
+    net_win  = rollAmt * (d1 - 1) - hedge + amt;
+    net_lose = hedge * (d2 - 1) - rollAmt + amt;
+    locked   = Math.min(net_win, net_lose);
+    totalCash = +(rollAmt + hedge).toFixed(2);
+    conv     = +((locked / amt) * 100).toFixed(1);
+  }
+
+  const box = document.getElementById('promo-result');
+  box.style.display = '';
+  document.getElementById('promo-rows').innerHTML =
+    (totalCash ? `<div class="result-row"><span class="rl">Total cash at risk</span><span class="rv">$${totalCash}</span></div>` : '') +
+    `<div class="result-row"><span class="rl">Hedge stake</span><span class="rv b">$${hedge.toFixed(2)}</span></div>
+    <div class="hr-line"></div>
+    <div class="result-row"><span class="rl">If promo side wins</span><span class="rv ${net_win>=0?'g':'r'}">${net_win>=0?'+$':'−$'}${Math.abs(net_win).toFixed(2)}</span></div>
+    <div class="result-row"><span class="rl">If hedge side wins</span><span class="rv ${net_lose>=0?'g':'r'}">${net_lose>=0?'+$':'−$'}${Math.abs(net_lose).toFixed(2)}</span></div>
+    <div class="hr-line"></div>
+    <div class="result-row"><span class="rl">Locked-in value</span><span class="rv ${locked>=0?'g':'r'}">${locked>=0?'+$':'−$'}${Math.abs(locked).toFixed(2)}</span></div>` +
+    (conv !== null ? `<div class="result-row"><span class="rl">Conversion rate</span><span class="rv">${conv}% of promo</span></div>` : '');
+}
+</script>
+</body>
+</html>
